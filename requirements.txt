@@ -1,2 +1,2 @@
-band-sdk>=6,<7
+band-sdk>=9,<10
 pytest>=8

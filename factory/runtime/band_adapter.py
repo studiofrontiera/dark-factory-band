@@ -1,6 +1,6 @@
 """BAND glue: a SimpleAdapter subclass that hands each mention to a SeatBrain.
 
-Built against band-sdk 6.x (`pip install band-sdk`), following
+Built against band-sdk 9.x (checked against band-ai/band-sdk-python 9.3.1 source) (`pip install band-sdk`), following
 https://docs.band.ai/advanced/creating-adapters.
 """
 from __future__ import annotations
@@ -40,6 +40,7 @@ class _BandRoom:
         return str(await self.tools.execute_tool_call(name, args))
 
     async def say(self, text: str, mentions: list[str]) -> None:
+        # relay_reply posts only if no tool already replied this turn.
         await relay_reply(self.tools, text, mentions=mentions or [self.sender_id])
 
 
