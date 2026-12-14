@@ -1,0 +1,51 @@
+name: Run the factory
+
+# Started by hand from the Actions tab. The four seats go online in BAND;
+# post the brief in the BAND room with @PLANNER. When the run ends, whatever
+# the factory built is pushed to a new branch factory-run-<run number>.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long the seats stay online (max 340)"
+        default: "90"
+
+permissions:
+  contents: write
+
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Factory online
+        env:
+          RUN_MINUTES: ${{ inputs.minutes }}
+          BAND_PLANNER_AGENT_ID: ${{ secrets.BAND_PLANNER_AGENT_ID }}
+          BAND_PLANNER_API_KEY: ${{ secrets.BAND_PLANNER_API_KEY }}
+          BAND_BUILDER_AGENT_ID: ${{ secrets.BAND_BUILDER_AGENT_ID }}
+          BAND_BUILDER_API_KEY: ${{ secrets.BAND_BUILDER_API_KEY }}
+          BAND_REVIEWER_AGENT_ID: ${{ secrets.BAND_REVIEWER_AGENT_ID }}
+          BAND_REVIEWER_API_KEY: ${{ secrets.BAND_REVIEWER_API_KEY }}
+          BAND_RELEASER_AGENT_ID: ${{ secrets.BAND_RELEASER_AGENT_ID }}
+          BAND_RELEASER_API_KEY: ${{ secrets.BAND_RELEASER_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: python factory/run.py
+      - name: Save what the factory built
+        if: always()
+        run: |
+          git config user.name "dark-factory"
+          git config user.email "dark-factory@users.noreply.github.com"
+          git checkout -b "factory-run-${{ github.run_number }}"
+          git add -A app docs factory || true
+          git diff --cached --quiet && echo "nothing built" && exit 0
+          git commit -m "Factory run ${{ github.run_number }}"
+          git push origin HEAD

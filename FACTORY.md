@@ -18,7 +18,16 @@ brief -> PLANNER (SPEC + tickets) -> BUILDER (code + tests) -> REVIEWER (accept 
 Returns loop back: REVIEWER -> BUILDER, RELEASER -> PLANNER.
 
 ## Models
-Small open-weight coding models (TBD at kickoff), via free API tiers or local runtime. Exact models and harnesses are listed in the submission.
+Open-weight models through any OpenAI-compatible endpoint (Groq, OpenRouter, a local Ollama or vLLM). Each seat can run its own model (`LLM_MODEL_BUILDER=...`). Exact models are listed in the submission.
+
+## How it runs
+- `factory/runtime/seat.py` - the seat brain: one tool loop per BAND mention. The seat reads its mandate, works on the repo with its own tools, and ends every turn with one `band_send_message` that @mentions the next seat.
+- `factory/runtime/workspace.py` - repo tools, sandboxed. Each seat only gets the tools and write paths its mandate allows (PLANNER writes `docs/`, BUILDER writes `app/`, REVIEWER only logs verdicts, RELEASER runs the offline check and writes `factory/`).
+- `factory/runtime/band_adapter.py` - BAND `SimpleAdapter` that connects a seat brain to a BAND agent.
+- `factory/run.py` - starts all four seats as four separate BAND agents.
+- `.github/workflows/factory.yml` - run the factory from the browser: add the secrets listed in `.env.example` to the repo, open Actions > Run the factory > Run workflow, then post the brief in the BAND room with @PLANNER. The output is pushed to a `factory-run-N` branch.
+
+Local run: `pip install -r requirements.txt`, fill `.env` from `.env.example`, `python factory/run.py`.
 
 ## Factory metrics (filled at the end of the run)
 | Metric | Value |
@@ -32,7 +41,8 @@ Small open-weight coding models (TBD at kickoff), via free API tiers or local ru
 ## Repo layout
 - `mandates/` generic seat mandates
 - `app/` the product the factory built (with its Dockerfile)
-- `factory/` review log, handoff, metrics
+- `factory/` runtime code, review log, handoff, metrics
+- `tests/` offline tests for the runtime
 - `room-export/` BAND Desktop room export
 - `scripts/offline-check.sh` clean-container, no-network boot check
 - `video/` link to the demo video

@@ -1,0 +1,2 @@
+band-sdk>=6,<7
+pytest>=8
